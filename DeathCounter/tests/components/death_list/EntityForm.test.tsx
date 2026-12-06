@@ -161,4 +161,56 @@ describe("EntityForm descriptions", () => {
 
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("");
   });
+
+  it("does not accept socket data when no active list token is configured", () => {
+    mocks.useDeathLists.mockReturnValue({
+      activeDeathList: undefined,
+      addToList,
+      entityInEdit: null,
+      removeEntityFromList,
+      setEntityInEdit,
+      refetch,
+    });
+    render(<EntityForm />);
+
+    act(() => {
+      handlers.get("bossNameSet")?.({
+        gameToken: undefined,
+        authToken: undefined,
+        data: "Untrusted boss",
+      });
+    });
+
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+  });
+
+  it("ignores malformed boss data from the socket", () => {
+    render(<EntityForm />);
+
+    act(() => {
+      handlers.get("clientBossData")?.({
+        gameToken: "test-token",
+        authToken: undefined,
+        data: { id: -1, name: "Radahn", deaths: -10, description: "Invalid" },
+      });
+    });
+
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    expect(screen.getByRole("spinbutton", { name: "Deaths" })).toHaveValue(0);
+  });
+
+  it("prevents the submitted death count from being negative", () => {
+    render(<EntityForm />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+      target: { value: "Margit" },
+    });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Deaths" }), {
+      target: { value: "-5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(addToList).not.toHaveBeenCalled();
+    expect(screen.getByText("Deaths must be a non-negative whole number")).toBeInTheDocument();
+  });
 });

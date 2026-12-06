@@ -47,7 +47,8 @@ const EntityFormFields = ({
   }, [name, deaths, id, description]);
 
   const checkGameToken = useCallback(
-    (gameToken: string | undefined) => gameToken === activeDeathListToken,
+    (gameToken: string | undefined) =>
+      Boolean(activeDeathListToken) && gameToken === activeDeathListToken,
     [activeDeathListToken],
   );
 
@@ -64,6 +65,10 @@ const EntityFormFields = ({
     const current = stateRef.current;
     if (current.name.trim() === "") {
       setError("Name must be filled out");
+      return;
+    }
+    if (!Number.isFinite(current.deaths) || !Number.isInteger(current.deaths) || current.deaths < 0) {
+      setError("Deaths must be a non-negative whole number");
       return;
     }
 
@@ -92,7 +97,14 @@ const EntityFormFields = ({
 
     const handleDeathSet = (event: WsMessage) => {
       if (!checkGameToken(event.gameToken)) return;
-      if (typeof event.data === "number") setDeaths(event.data);
+      if (
+        typeof event.data === "number" &&
+        Number.isFinite(event.data) &&
+        Number.isInteger(event.data) &&
+        event.data >= 0
+      ) {
+        setDeaths(event.data);
+      }
     };
 
     const handleBossNameSet = (event: WsMessage) => {
@@ -128,11 +140,31 @@ const EntityFormFields = ({
       if (!checkGameToken(event.gameToken)) return;
 
       if (typeof event.data === "object" && event.data !== null) {
-        const eventData = event.data as Entity;
-        setID(eventData.id ?? -1);
+        const eventData = event.data as Record<string, unknown>;
+        if (
+          typeof eventData.name !== "string" ||
+          typeof eventData.deaths !== "number" ||
+          !Number.isFinite(eventData.deaths) ||
+          !Number.isInteger(eventData.deaths) ||
+          eventData.deaths < 0
+        ) {
+          return;
+        }
+
+        const incomingId =
+          eventData.id === undefined
+            ? -1
+            : typeof eventData.id === "number" &&
+                Number.isInteger(eventData.id) &&
+                eventData.id > 0
+              ? eventData.id
+              : null;
+        if (incomingId === null) return;
+
+        setID(incomingId);
         setName(eventData.name);
         setDeaths(eventData.deaths);
-        setDescription(eventData.description ?? "");
+        setDescription(typeof eventData.description === "string" ? eventData.description : "");
       }
     };
 
@@ -163,13 +195,15 @@ const EntityFormFields = ({
 
   const processIncrement = () => {
     if (canProcess()) {
-      emitMessage("bossDeathSet", deaths + 1);
+      const safeDeaths = Number.isSafeInteger(deaths) && deaths >= 0 ? deaths : 0;
+      emitMessage("bossDeathSet", safeDeaths < Number.MAX_SAFE_INTEGER ? safeDeaths + 1 : safeDeaths);
     }
   };
 
   const processDecrement = () => {
     if (canProcess()) {
-      emitMessage("bossDeathSet", deaths - 1);
+      const safeDeaths = Number.isSafeInteger(deaths) && deaths > 0 ? deaths : 0;
+      emitMessage("bossDeathSet", Math.max(0, safeDeaths - 1));
     }
   };
 
