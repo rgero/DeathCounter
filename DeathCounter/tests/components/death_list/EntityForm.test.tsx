@@ -45,9 +45,9 @@ const configureContext = (entityInEdit: {
   name: string;
   deaths: number;
   description?: string;
-} | null = null) => {
+} | null = null, activeDeathListId = 1) => {
   mocks.useDeathLists.mockReturnValue({
-    activeDeathList: { token: "test-token" },
+    activeDeathList: { id: activeDeathListId, token: "test-token" },
     addToList,
     entityInEdit,
     removeEntityFromList,
@@ -159,6 +159,24 @@ describe("EntityForm descriptions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
+    expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("");
+  });
+
+  it("clears an unsaved draft when the active death list changes", () => {
+    const { rerender } = render(<EntityForm />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+      target: { value: "Draft boss" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
+      target: { value: "Draft notes" },
+    });
+
+    configureContext(null, 2);
+    rerender(<EntityForm />);
+
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    expect(screen.getByRole("spinbutton", { name: "Deaths" })).toHaveValue(0);
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("");
   });
 

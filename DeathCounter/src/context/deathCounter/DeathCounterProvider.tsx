@@ -59,9 +59,7 @@ export const DeathListProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updatedList = { ...activeDeathList, entityList: updatedEntities };
       } else {
         // Add new entity immutably
-        const newId = activeDeathList.entityList.length > 0
-          ? Math.max(...activeDeathList.entityList.map((e) => e.id ?? 0)) + 1
-          : 1;
+        const newId = activeDeathList.entityList.length > 0 ? Math.max(...activeDeathList.entityList.map((e) => e.id ?? 0)) + 1 : 1;
         const newEntity = { ...entity, id: newId };
         updatedList = {
           ...activeDeathList,
@@ -105,7 +103,10 @@ export const DeathListProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       await updateActiveDeathList(id, true);
     },
-    onSuccess: () => handleMutationSuccess("Active status updated successfully!"),
+    onSuccess: () => {
+      setEntityInEdit(null);
+      handleMutationSuccess("Active status updated successfully!");
+    },
   });
 
   const { mutateAsync: regenerateToken } = useMutation({

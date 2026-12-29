@@ -359,7 +359,7 @@ const EntityForm = () => {
   const { socket, emitMessage } = useSocketContext();
   const isMobile = useIsMobile();
 
-  const formKey = entityInEdit?.id != null ? `edit-${entityInEdit.id}` : "new";
+  const formKey = `${activeDeathList?.id ?? "none"}-${entityInEdit?.id != null ? `edit-${entityInEdit.id}` : "new"}`;
 
   return (
     <Paper
